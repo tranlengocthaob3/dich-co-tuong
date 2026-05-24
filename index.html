@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương Trình Dịch Biên Bản Cờ Tướng</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            font-size: 24px;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #34495e;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 12px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            resize: none;
+            font-size: 16px;
+            line-height: 1.5;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        #output {
+            background-color: #f8f9fa;
+            border-color: #e2e8f0;
+            color: #2c3e50;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+        }
+
+        .dictionary-preview {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #edf2f7;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .dictionary-preview summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .dict-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .dict-item {
+            background: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Dịch Biên Bản Cờ Tướng</h1>
+    
+    <div class="grid-layout">
+        <!-- Vùng nhập dữ liệu -->
+        <div class="box">
+            <label for="input">Biên bản gốc (Tiếng Trung):</label>
+            <textarea id="input" placeholder="Ví dụ nhập: 炮二平五 hoặc 炮8平5..." oninput="translateText()"></textarea>
+        </div>
+        
+        <!-- Vùng hiển thị kết quả -->
+        <div class="box">
+            <label for="output">Kết quả dịch:</label>
+            <textarea id="output" readonly placeholder="Kết quả sẽ hiển thị tại đây..."></textarea>
+        </div>
+    </div>
+
+    <!-- Bảng tra cứu từ điển tích hợp sẵn -->
+    <details class="dictionary-preview" open>
+        <summary>Danh mục từ điển đang áp dụng</summary>
+        <div class="dict-grid">
+            <div class="dict-item">炮 ➔ P</div>
+            <div class="dict-item">平 ➔ -</div>
+            <div class="dict-item">进 ➔ +</div>
+            <div class="dict-item">退 ➔ .</div>
+            <div class="dict-item">车 ➔ R</div>
+            <div class="dict-item">马 ➔ N</div>
+            <div class="dict-item">相/象 ➔ B</div>
+            <div class="dict-item">仕/士 ➔ A</div>
+            <div class="dict-item">帅/ could ➔ K</div>
+            <div class="dict-item">兵/卒 ➔ Pn</div>
+        </div>
+    </details>
+</div>
+
+<script>
+    // Bản đồ từ điển mở rộng dựa trên mẫu của bạn (Ký hiệu cờ tướng quốc tế chuẩn)
+    const dictionary = {
+        // Quân cờ
+        '炮': 'P', '砲': 'P',
+        '车': 'X', '車': 'X',
+        '马': 'M', '馬': 'N',
+        '相': 'B', '象': 'B',
+        '仕': 'A', '士': 'A',
+        '帅': 'K', '将': 'K',
+        '兵': 'Pn', '卒': 'Pn',
+        
+        // Hành động (Nước đi)
+        '平': '-',
+        '进': '+',
+        '退': '.',
+        
+        // Số tiếng Trung (Hàng dọc cho bên Đỏ)
+        '一': '1', '二': '2', '三': '3', '四': '4', '五': '5',
+        '六': '6', '七': '7', '八': '8', '九': '9'
+    };
+
+    function translateText() {
+        const inputText = document.getElementById('input').value;
+        let outputText = '';
+
+        // Duyệt qua từng ký tự của văn bản nhập vào để dịch
+        for (let i = 0; i < inputText.length; i++) {
+            const char = inputText[i];
+            
+            // Nếu ký tự nằm trong từ điển thì dịch, ngược lại giữ nguyên (giữ nguyên số 1-9, dấu xuống dòng, khoảng trắng)
+            if (dictionary[char] !== undefined) {
+                outputText += dictionary[char];
+            } else {
+                outputText += char;
+            }
+        }
+
+        // Xuất kết quả ra màn hình
+        document.getElementById('output').value = outputText;
+    }
+</script>
+
+</body>
+</html>
